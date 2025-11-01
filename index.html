@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحلیل جریان پول هوشمند</title>
+
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <div class="logo-section">
+            <h1>📊 تحلیل جریان پول هوشمند</h1>
+            <p class="subtitle">مقایسهٔ Open Interest در نمای کلی بازار و نماد منتخب</p>
+
+            <div class="date-info">
+                <span class="label">آخرین بروزرسانی:</span>
+                <span class="value" id="lastUpdated">نامشخص</span>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <article class="stat-card" data-stat="buy">
+                <h3 class="stat-label">OI خرید</h3>
+                <p class="stat-value" id="marketBuyOI">0.000</p>
+                <p class="stat-change" id="marketBuyChange">—</p>
+                <p class="stat-info">مقدار مثبت = فشار فروش، مقدار منفی = فشار خرید</p>
+            </article>
+
+            <article class="stat-card" data-stat="sell">
+                <h3 class="stat-label">OI فروش</h3>
+                <p class="stat-value" id="marketSellOI">0.000</p>
+                <p class="stat-change" id="marketSellChange">—</p>
+                <p class="stat-info">مقدار مثبت = عرضهٔ حقیقی کم، مقدار منفی = فشار فروش حقیقی</p>
+            </article>
+
+            <article class="stat-card" data-stat="net">
+                <h3 class="stat-label">خالص OI</h3>
+                <p class="stat-value" id="marketNetOI">0.000</p>
+                <p class="stat-change" id="marketNetChange">—</p>
+                <p class="stat-info">مقدار منفی = غالب بودن فشار خرید، مقدار مثبت = فشار فروش</p>
+            </article>
+
+            <article class="stat-card" data-stat="trend">
+                <h3 class="stat-label">روند کلی بازار</h3>
+                <p class="stat-value" id="marketTrendText">منتظر داده...</p>
+                <p class="stat-info">
+                    بر اساس <span id="marketTrendDays">۰</span> روز اخیر<br>
+                    فیلتر شده با شرط حجم: <span id="marketFilteredCount">۰</span> نماد
+                </p>
+            </article>
+
+            <article class="stat-card" data-stat="volume">
+                <h3 class="stat-label">میانگین حجم وزنی</h3>
+                <p class="stat-value" id="marketVolume">0</p>
+                <p class="stat-info">مجموع حجم ۷ روزهٔ نمادهای عبور‌کرده از فیلتر (ریال)</p>
+            </article>
+        </div>
+    </header>
+
+    <main class="main-layout">
+        <section class="column primary-column">
+            <article class="card chart-card">
+                <div class="card-header">
+                    <div>
+                        <h2>نمودار OI کل بازار</h2>
+                        <p class="card-subtitle">مقایسهٔ روند خالص جریان پول هوشمند در بازه‌های مختلف زمانی</p>
+                    </div>
+
+                    <fieldset class="range-selector" id="marketRange">
+                        <label class="range-option">
+                            <input type="radio" name="chartRange" value="7" checked>
+                            <span>۷ روز</span>
+                        </label>
+                        <label class="range-option">
+                            <input type="radio" name="chartRange" value="14">
+                            <span>۱۴ روز</span>
+                        </label>
+                        <label class="range-option">
+                            <input type="radio" name="chartRange" value="21">
+                            <span>۲۱ روز</span>
+                        </label>
+                    </fieldset>
+                </div>
+
+                <div class="chart-wrapper">
+                    <canvas id="marketChart" aria-label="نمودار OI کل بازار"></canvas>
+                    <div class="chart-tooltip" id="marketChartTooltip" role="status"></div>
+                </div>
+            </article>
+
+            <article class="card table-card">
+                <div class="card-header">
+                    <div>
+                        <h2>۱۰ نماد برتر حجمی (آخرین روز)</h2>
+                        <p class="card-subtitle">نمادهای دارای حجم موثر و جریان پول هوشمند مثبت/منفی</p>
+                    </div>
+
+                    <div class="search-box">
+                        <input type="search" id="symbolSearch" placeholder="جستجوی نماد..." aria-label="جستجوی نماد">
+                        <span class="search-icon">🔍</span>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="symbol-table">
+                        <thead>
+                            <tr>
+                                <th>نماد</th>
+                                <th>P/M</th>
+                                <th>% اختلاف سقف اول</th>
+                                <th>ریسک</th>
+                                <th>حجم ۷ روزه</th>
+                                <th>حجم ۲۱ روزه</th>
+                            </tr>
+                        </thead>
+                        <tbody id="symbolTable">
+                            <tr>
+                                <td colspan="6" class="loading-row">در حال بارگذاری داده‌ها...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <footer class="table-footer">
+                    <span>تعداد نمادها: <strong id="symbolCount">۰</strong></span>
+                    <span>تعداد نمایش داده شده: <strong id="symbolDisplayed">۰</strong></span>
+                </footer>
+            </article>
+        </section>
+
+        <aside class="column secondary-column">
+            <article class="card symbol-chart-card">
+                <div class="card-header">
+                    <div>
+                        <h2>نمودار OI نماد منتخب</h2>
+                        <p class="card-subtitle">خط روند، میانگین متحرک و اختلاف OI خریدار/فروشنده</p>
+                    </div>
+
+                    <div class="ma-controls">
+                        <label class="ma-label" for="maPeriodSelect">دورهٔ MA:</label>
+                        <select id="maPeriodSelect" aria-label="انتخاب دوره میانگین متحرک">
+                            <option value="2" selected>۲ روزه</option>
+                            <option value="3">۳ روزه</option>
+                            <option value="4">۴ روزه</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="symbol-chart-wrapper">
+                    <canvas id="symbolChart" aria-label="نمودار OI نماد"></canvas>
+                </div>
+
+                <div class="symbol-stats" id="symbolStats">
+                    <p class="placeholder">ابتدا نماد را از جدول انتخاب کنید</p>
+                </div>
+            </article>
+
+            <article class="card symbol-summary-card">
+                <h2>خلاصهٔ نماد انتخابی</h2>
+                <ul class="symbol-summary">
+                    <li>
+                        <span>میانگین اختلاف خریداران:</span>
+                        <strong id="symbolBuyDiff">0.000</strong>
+                    </li>
+                    <li>
+                        <span>میانگین اختلاف فروشندگان:</span>
+                        <strong id="symbolSellDiff">0.000</strong>
+                    </li>
+                    <li>
+                        <span>میانگین حجم ۷ روزه:</span>
+                        <strong id="symbolVolume7">0</strong>
+                    </li>
+                    <li>
+                        <span>میانگین حجم ۲۱ روزه:</span>
+                        <strong id="symbolVolume21">0</strong>
+                    </li>
+                </ul>
+            </article>
+
+            <article class="card info-card">
+                <h2>دربارهٔ پروژه</h2>
+                <p>
+                    داده‌ها بر اساس جریان پول حقیقی و نسبت خرید/فروش استخراج شده‌اند.
+                    فیلتر حجم باعث می‌شود تنها نمادهای دارای حجم موثر وارد محاسبات شوند.
+                </p>
+                <div class="contact-links">
+                    <a href="https://iran-oi.github.io/" target="_blank" rel="noopener">Iran OI Project</a>
+                    <a href="mailto:info@iran-oi.ir">info@iran-oi.ir</a>
+                </div>
+            </article>
+        </aside>
+    </main>
+
+    <footer class="page-footer">
+        <p>© <span id="footerYear">1404</span> Iran OI. تمامی حقوق محفوظ است.</p>
+    </footer>
+</body>
+</html>
